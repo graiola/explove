@@ -17,6 +17,8 @@ It runs in the browser, on a computer or a phone. You can add it to your home sc
 ## Features
 
 - **Five sections:** Movies, Restaurants, Places, Activities and Recipes. Each item has a "to do" / "done" status, fields that fit the section, and free-form notes.
+- **Hashtags** — Add custom tags to top-level items in any of the five lists, or choose from section-specific presets and tags already used in that list. Search with or without `#`, choose a specific tag, or select **Group by hashtag**. Items appear under every matching tag. **Untagged** includes entries without tags.
+- **Sub-items:** group related entries inside a main item, such as adding individual films under a saga. Each sub-item keeps its own status, rating and details.
 - **Everyone's reviews:** each person gives their own stars and comment. Other people's reviews stay hidden until you've added yours, so nobody is influenced. Your saved review can be edited whenever you want.
 - **Reactions and notifications:** under each review you can tap 👍 ❤️ 😂 😮 🔥 (tap again to remove). The bell next to your avatar lists what the others have added, reviewed or reacted to since you last looked.
 - **Map:** restaurants and places appear on an OpenStreetMap map. To set a location you can search an address, tap the map, use your current location, or paste a Google Maps link. Every item has "Open in Google Maps" and "Directions" links.

@@ -88,12 +88,21 @@ nav.tabs button[aria-selected="true"]{color:var(--tab,var(--ink));background:var
 
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 12px}
 .toolbar h2{font:700 26px/1.1 var(--display);margin:0 auto 0 0;letter-spacing:-.01em;color:var(--sec)}
+.list-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);padding:8px 0}
+.list-title{display:flex;align-items:center;gap:12px;min-width:0}
+.list-title h2{margin:0}
+.list-head .seg{margin-left:auto}
+.add-item{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;background:var(--sec);color:#fff}
 .search{flex:1 1 180px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .seg{display:inline-flex;background:var(--surface2);border-radius:12px;padding:3px}
 .seg button{border:0;background:none;padding:6px 10px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-select.sort{padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+select.sort,#tagView{max-width:100%;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px}
 
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;color:var(--sec);font-size:14px;overflow-wrap:anywhere}
+.tags button{padding:6px 10px;background:var(--surface2);border:1px solid transparent;border-radius:99px;color:var(--ink)}
+.tags button[aria-pressed="true"]{border-color:var(--sec);color:var(--sec)}
+.tagGroup{overflow-wrap:anywhere;color:var(--sec)}
 .list{display:grid;gap:10px;grid-template-columns:1fr}
 @media (min-width:760px){.list{grid-template-columns:1fr 1fr}}
 .card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sec);border-radius:14px;padding:14px 14px 12px;text-align:left;width:100%;display:block;min-width:0}
@@ -102,6 +111,9 @@ select.sort{padding:8px 10px;border-radius:12px;border:1px solid var(--line);bac
 .card .m{color:var(--muted);font-size:14px;margin:0 0 10px;overflow-wrap:anywhere}
 .linksbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0}
 .linksbox h3{font:700 17px var(--display);margin:0 0 4px}
+.subitems-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.subitems-head h3{margin:0}
+.subitems-head .btn{padding:7px 10px;font-size:14px}
 .linksbox li a{overflow-wrap:anywhere;min-width:0}
 .linksbox .lrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .linksbox .lrow input{flex:1 1 160px;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
@@ -125,9 +137,6 @@ select.sort{padding:8px 10px;border-radius:12px;border:1px solid var(--line);bac
 .btn.ghost{background:none;border:1px solid var(--line)}
 .btn.danger{background:none;color:var(--danger);border:1px solid var(--line)}
 .btn:disabled{opacity:.5;cursor:default}
-.fab{position:fixed;right:max(16px,calc(50% - 464px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:15;border:0;border-radius:18px;
-  background:var(--sec);color:#fff;font:700 16px var(--display);padding:14px 20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px}
-@media (min-width:760px){.fab{bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
 .notice{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--muted);margin:12px 0}
 
 /* map */
@@ -271,7 +280,6 @@ a.link{color:var(--sec,var(--place));font-weight:600}
   <main id="view"><div class="empty"><strong>Loading</strong>Connecting to your shared lists.</div></main>
 </div>
 <nav class="tabs hidden" id="tabsNav" aria-label="Sections"><div class="inner" role="tablist" id="tabs"></div></nav>
-<button class="fab hidden" id="fab"></button>
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></section>
 <div class="toast" id="toast" role="status"></div>
@@ -318,7 +326,7 @@ const PERSON_COLORS = ["#D9480F","#1971C2","#2B8A3E","#AE3EC9","#C2255C","#0C859
 
 /* ---------- state ---------- */
 let me=null, items=new Map(), users={}, appTitle=localStorageGet("title")||DEFAULT_TITLE, editingTitle=false, tab="movie";
-const ui={ movie:{q:"",status:"all",sort:"recent"}, restaurant:{q:"",status:"all",sort:"recent"}, place:{q:"",status:"all",sort:"recent"}, activity:{q:"",status:"all",sort:"recent"}, recipe:{q:"",status:"all",sort:"recent"}, map:{restaurant:true,place:true} };
+const ui={ movie:{q:"",status:"all",sort:"recent",tag:""}, restaurant:{q:"",status:"all",sort:"recent",tag:""}, place:{q:"",status:"all",sort:"recent",tag:""}, activity:{q:"",status:"all",sort:"recent",tag:""}, recipe:{q:"",status:"all",sort:"recent",tag:""}, map:{restaurant:true,place:true} };
 let unsubs=[], seenAt=null;
 
 /* ---------- helpers ---------- */
@@ -362,6 +370,7 @@ function wireRateEdit(root,initial,onChange){
   return v=>{cur=Number(v)||0;paint();};
 }
 function ratingsOf(it){const r=it.ratings||{};const out={};for(const k in r){const x=r[k];if(x&&(x.s>0||x.c))out[k]=x;}return out;}
+function childrenOf(id){return [...items.values()].filter(it=>it.parentId===id).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));}
 function reviewedByMe(it){return !!(it&&ratingsOf(it)[me]);}
 function avgOf(it){if(!reviewedByMe(it))return null;const r=Object.values(ratingsOf(it)).filter(x=>x.s>0);return r.length?r.reduce((a,b)=>a+b.s,0)/r.length:null;}
 function orderedUsers(){return Object.entries(users).sort((a,b)=>(a[1].firstSeen||0)-(b[1].firstSeen||0)).map(e=>e[0]);}
@@ -576,7 +585,7 @@ async function geocode(q){
 /* ---------- auth / boot ---------- */
 function showSignIn(msg){
   unsubs.forEach(u=>u());unsubs=[];
-  $("#fab").classList.add("hidden"); $("#tabsNav").classList.add("hidden");
+  $("#tabsNav").classList.add("hidden");
   $("#view").innerHTML='<div class="empty" style="margin-top:24px"><strong>Welcome</strong>'+(msg?'<p class="err">'+esc(msg)+'</p>':'<p>Sign in with your Google account to open your shared lists.</p>')+
     '<button class="btn primary" id="signin" style="--sec:var(--movie);margin-top:8px">Sign in with Google</button>'+(msg?' <button class="btn ghost" id="signout2" style="margin-top:8px">Use another account</button>':'')+'</div>';
   $("#signin").onclick=async()=>{
@@ -680,16 +689,13 @@ function render(){
   if(!me) return;
   if(tab==="recipe") ensureThumbs();
   renderPeople();
-  const v=$("#view"), fab=$("#fab");
+  const v=$("#view");
   document.documentElement.style.setProperty("--sec",KINDS[tab]?"var("+KINDS[tab].color+")":"var(--place)");
   if(tab!=="map"&&mainMap){mainMap.remove();mainMap=null;}
   if(KINDS[tab]){
-    fab.classList.remove("hidden");
-    fab.innerHTML='<span aria-hidden="true">+</span> Add '+KINDS[tab].one;
-    fab.onclick=()=>openForm(tab,null);
     renderList(v);
-  } else if(tab==="map"){ fab.classList.add("hidden"); renderMap(v); }
-  else { fab.classList.add("hidden"); renderStats(v); }
+  } else if(tab==="map") renderMap(v);
+  else renderStats(v);
 }
 function renderPeople(){
   const ppl=[me,...others()].filter(Boolean), ids=ppl.slice(0,4), more=ppl.length-ids.length;
@@ -705,11 +711,52 @@ function rrowHTML(id,r){
   if(!r) return '<div class="rrow">'+imgTag(id)+'<span class="none">'+(id===me?"You haven't rated it yet":esc(nameOf(id))+" hasn't rated it yet")+'</span></div>';
   return '<div class="rrow">'+imgTag(id)+(r.s>0?starsHTML(r.s):'')+(r.c?'<span class="c">'+esc(r.c)+'</span>':'')+'</div>';
 }
+const TAG_PRESETS={
+  movie:["comedy","thriller","sci-fi","animation","documentary","classic","family-night","rewatch"],
+  restaurant:["brunch","pizza","sushi","vegetarian","fine-dining","takeaway","terrace","date-night"],
+  place:["beach","museum","park","viewpoint","historic","day-trip","hidden-gem","free-entry"],
+  recipe:["quick","one-pot","vegetarian","vegan","gluten-free","meal-prep","dessert","comfort-food"],
+  activity:["outdoors","indoors","sport","creative","family","date-night","weekend","free"]
+};
+function parseTags(value){
+  const tags=value.normalize("NFC").toLowerCase().split(/[\s,#]+/u).filter(Boolean);
+  return [...new Set(tags)];
+}
+function itemTags(it){
+  return Array.isArray(it.tags)?parseTags(it.tags.join(" ")):[];
+}
+function tagLine(it){
+  return itemTags(it).map(t=>"#"+t).join(" ");
+}
+function tagsHTML(it){
+  const line=tagLine(it);
+  return line?'<div class="tags">'+esc(line)+'</div>':"";
+}
+// Map keys include # so custom tags never collide with the view options.
+function groupByTag(list){
+  const groups=new Map();
+  for(const it of list){
+    const tags=itemTags(it);
+    for(const key of tags.length?tags.map(t=>"#"+t):["Untagged"]){
+      if(!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(it);
+    }
+  }
+  return new Map([...groups].sort(([a],[b])=>a.localeCompare(b)));
+}
 function renderList(v){
   const st=ui[tab], K=KINDS[tab];
-  let arr=[...items.values()].filter(it=>it.kind===tab);
+  let arr=[...items.values()].filter(it=>it.kind===tab&&!it.parentId);
   const total=arr.length;
-  if(st.q){const q=st.q.toLowerCase();arr=arr.filter(it=>(it.title+" "+metaLine(it)+" "+(it.notes||"")).toLowerCase().includes(q));}
+  const groups=groupByTag(arr);
+  if(st.tag&&st.tag!=="group"){
+    if(groups.has(st.tag)) arr=groups.get(st.tag);
+    else st.tag="";
+  }
+  if(st.q){
+    const q=st.q.trim().normalize().toLowerCase();
+    arr=arr.filter(it=>(it.title+" "+metaLine(it)+" "+(it.notes||"")+" "+tagLine(it)).normalize().toLowerCase().includes(q));
+  }
   if(st.status!=="all") arr=arr.filter(it=>(it.status||"todo")===st.status);
   const byRecent=(a,b)=>(b.createdAt||0)-(a.createdAt||0);
   if(st.sort==="recent") arr.sort(byRecent);
@@ -721,23 +768,40 @@ function renderList(v){
   const ppl=[me,...others()].filter(Boolean), few=ppl.length<=3;
   let h='';
   if(items.size===0&&OLD_ITEMS.length&&!localStorageGet("imported")) h+='<div class="notice">Bring over the '+OLD_ITEMS.length+' things you added in the claude.ai version? <button class="btn primary" id="importOld" style="margin-left:6px;padding:6px 12px">Import</button></div>';
-  h+='<div class="toolbar"><h2>'+K.label+'</h2>'+
+  h+='<div class="toolbar list-head"><div class="list-title"><h2>'+K.label+'</h2><button class="btn add-item" type="button"><span aria-hidden="true">+</span> Add '+K.one+'</button></div>'+
     '<div class="seg" role="group" aria-label="Filter">'+[["all","All"],["todo",K.todo],["done",K.done]].map(([k,l])=>'<button data-status="'+k+'" aria-pressed="'+(st.status===k)+'">'+l+'</button>').join("")+'</div></div>'+
     '<div class="toolbar"><input class="search" type="search" placeholder="Search '+K.label.toLowerCase()+'" value="'+esc(st.q)+'" aria-label="Search">'+
     '<select class="sort" aria-label="Sort"><option value="recent">Newest first</option><option value="top">Highest rated</option><option value="unrated">Not rated by me</option><option value="last">Most recently done</option><option value="az">A to Z</option></select></div>';
-  if(!total) h+='<div class="empty"><strong>No '+K.label.toLowerCase()+' yet</strong>Add the first '+K.one+' with the button below. Everyone can rate it and leave a comment.</div>';
+  if(total) h+='<div class="toolbar"><select id="tagView" aria-label="Group or filter by hashtag">'+
+    '<option value="">All '+K.label.toLowerCase()+'</option><option value="group">Group by hashtag</option>'+
+    [...groups].map(([key,list])=>'<option value="'+esc(key)+'">'+esc(key)+' ('+list.length+')</option>').join("")+'</select></div>';
+  if(!total) h+='<div class="empty"><strong>No '+K.label.toLowerCase()+' yet</strong>Add the first '+K.one+' with the button beside the heading. Everyone can rate it and leave a comment.</div>';
   else if(!arr.length) h+='<div class="empty"><strong>Nothing matches</strong>Try a different search or filter.</div>';
-  else h+='<div class="list">'+arr.map(it=>{
+  else {
+    const cards=list=>'<div class="list">'+list.map(it=>{
       const r=ratingsOf(it), done=(it.status||"todo")==="done";
+      const childCount=childrenOf(it.id).length;
       const raters=Object.keys(r).filter(x=>x!==me);
       let rows=rrowHTML(me,r[me]);
       if(raters.length&&!r[me]) rows+='<div class="rrow">'+imgTag(raters[0])+'<span class="none">'+esc(namesList(raters))+(raters.length===1?' has':' have')+' reviewed it. Add yours to see '+(raters.length===1?'it':'them')+'</span></div>';
       else rows+=raters.slice(0,3).map(id=>rrowHTML(id,r[id])).join("")+(raters.length>3?'<div class="rrow"><span class="none">+'+(raters.length-3)+' more</span></div>':'');
       if(few) rows+=ppl.filter(id=>id!==me&&!r[id]).map(id=>rrowHTML(id,null)).join("");
       return '<button class="card" data-id="'+esc(it.id)+'"><p class="t">'+esc(it.title)+'<span class="status'+(done?' done':'')+'">'+(done?K.done:K.todo)+'</span></p>'+
-        '<p class="m">'+esc(metaLine(it))+'</p>'+(K.photos?cardThumbs(it.id):'')+rows+'</button>';
+        '<p class="m">'+esc(metaLine(it))+'</p>'+tagsHTML(it)+(childCount?'<p class="m">'+childCount+' sub-item'+(childCount===1?'':'s')+'</p>':'')+(K.photos?cardThumbs(it.id):'')+rows+'</button>';
     }).join("")+'</div>';
+    if(st.tag==="group"){
+      for(const [key,list] of groupByTag(arr)){
+        h+='<h3 class="tagGroup">'+esc(key)+' ('+list.length+')</h3>'+cards(list);
+      }
+    } else h+=cards(arr);
+  }
   v.innerHTML=h;
+  const tagView=v.querySelector("#tagView");
+  if(tagView){
+    tagView.value=st.tag;
+    tagView.onchange=()=>{st.tag=tagView.value;renderList(v);};
+  }
+  v.querySelector(".add-item").addEventListener("click",()=>openForm(tab,null));
   const imp=v.querySelector("#importOld"); if(imp) imp.onclick=importOld;
   v.querySelector(".sort").value=st.sort;
   const s=v.querySelector(".search");
@@ -944,9 +1008,14 @@ function openNotifs(){
 function openItem(id){
   const it=items.get(id); if(!it) return;
   const K=KINDS[it.kind], r=ratingsOf(it), mine=r[me]||{s:0,c:""};
+  const children=childrenOf(id), parent=it.parentId&&items.get(it.parentId);
   const done=(it.status||"todo")==="done";
   let h='<div class="shead"><div><h2 id="sheetTitle">'+esc(it.title)+'</h2><p class="muted" style="margin:0">'+esc(metaLine(it)||K.one)+'<span class="status'+(done?' done':'')+'">'+(done?K.done:K.todo)+'</span></p></div><button class="x" data-close aria-label="Close">×</button></div>';
+  h+=tagsHTML(it);
+  if(parent) h+='<p class="muted small" style="margin:0 0 10px">Part of <button type="button" class="link" id="parentItem" style="border:0;background:none;padding:0">'+esc(parent.title)+'</button></p>';
   if(it.notes) h+='<p style="white-space:pre-wrap">'+esc(it.notes)+'</p>';
+  if(!it.parentId) h+='<div class="linksbox"><div class="subitems-head"><h3>Sub-items</h3><button type="button" class="btn ghost" id="addSubItem">+ Add sub-item</button></div>'+
+    (children.length?'<ul class="toplist">'+children.map(child=>'<li><button type="button" data-subitem="'+esc(child.id)+'">'+esc(child.title)+(metaLine(child)?'<span class="muted small" style="display:block">'+esc(metaLine(child))+'</span>':'')+'</button><span class="status'+((child.status||"todo")==="done"?' done':'')+'">'+((child.status||"todo")==="done"?KINDS[child.kind].done:KINDS[child.kind].todo)+'</span></li>').join("")+'</ul>':'<p class="muted small" style="margin:0">No sub-items yet.</p>')+'</div>';
   h+='<div class="linksbox"><h3>'+VISIT_LABEL[it.kind]+'</h3><ul class="toplist" id="visitList"></ul><div class="lrow"><input id="visitDate" type="date" aria-label="Date"><button type="button" class="btn" id="visitAdd">Add date</button></div></div>';
   h+='<div class="linksbox"><h3>Links</h3><ul class="toplist" id="linkList"></ul><div class="lrow"><input id="linkUrl" type="url" inputmode="url" placeholder="Paste a link"><input id="linkLabel" type="text" maxlength="80" placeholder="Name (optional)"><button type="button" class="btn" id="linkAdd">Add</button></div><p class="err small" id="linkErr" style="margin:6px 0 0"></p></div>';
   if(K.geo){
@@ -975,6 +1044,11 @@ function openItem(id){
   openSheet(h,"var("+K.color+")");
   const s=$("#sheet");
   s.dataset.item=id;
+  const parentButton=s.querySelector("#parentItem");
+  if(parentButton) parentButton.addEventListener("click",()=>openItem(parent.id));
+  const addSubItem=s.querySelector("#addSubItem");
+  if(addSubItem) addSubItem.addEventListener("click",()=>openForm(it.kind,null,it.id));
+  s.querySelectorAll("[data-subitem]").forEach(b=>b.addEventListener("click",()=>openItem(b.dataset.subitem)));
   wireReactions(s,id);
   setupVisits(id,s);
   setupLinks(id,s);
@@ -993,8 +1067,11 @@ function openItem(id){
     if(!done) upd["visits/"+push(ref(rdb,"items")).key]={date:today(),by:me,at:Date.now()};
     if(await write(()=>update(ref(rdb,"items/"+id),upd))){ toast(done?"Moved back to the list":"Saved with today\'s date"); closeSheet(); }});
   s.querySelector("#editItem").addEventListener("click",()=>openForm(it.kind,it));
-  s.querySelector("#delItem").addEventListener("click",async()=>{if(!confirm("Delete \""+it.title+"\" and all its ratings? This can't be undone."))return;
-    if(await write(()=>update(ref(rdb),{["items/"+id]:null,["photos/"+id]:null,["thumbs/"+id]:null}))){toast("Deleted");closeSheet();}});
+  s.querySelector("#delItem").addEventListener("click",async()=>{const descendants=childrenOf(id), suffix=descendants.length?" and its "+descendants.length+" sub-item"+(descendants.length===1?"":"s"):"";
+    if(!confirm("Delete \""+it.title+"\""+suffix+" and all associated ratings? This can't be undone."))return;
+    const upd={["items/"+id]:null,["photos/"+id]:null,["thumbs/"+id]:null};
+    for(const child of descendants){upd["items/"+child.id]=null;upd["photos/"+child.id]=null;upd["thumbs/"+child.id]=null;}
+    if(await write(()=>update(ref(rdb),upd))){toast("Deleted");closeSheet();}});
 }
 
 /* ---------- visit dates ---------- */
@@ -1117,16 +1194,25 @@ function setupPhotos(id,s){
 }
 
 /* ---------- add / edit form ---------- */
-function openForm(kind,it){
+function openForm(kind,it,parentId){
   const K=KINDS[kind], isNew=!it; it=it||{status:"todo"};
+  parentId=it.parentId||parentId||null;
   const f=(name,label,type,ph,extra)=>'<label class="field"><span>'+label+'</span><input name="'+name+'" type="'+(type||"text")+'" value="'+esc(it[name]??"")+'" placeholder="'+esc(ph||"")+'"'+(extra||"")+'></label>';
-  let h='<div class="shead"><h2 id="sheetTitle">'+(isNew?"Add "+(/^[aeiou]/.test(K.one)?"an ":"a ")+K.one:"Edit "+K.one)+'</h2><button class="x" data-close aria-label="Close">×</button></div><form id="itemForm" novalidate>';
+  let h='<div class="shead"><h2 id="sheetTitle">'+(isNew?(parentId?"Add sub-item":"Add "+(/^[aeiou]/.test(K.one)?"an ":"a ")+K.one):"Edit "+K.one)+'</h2><button class="x" data-close aria-label="Close">×</button></div><form id="itemForm" novalidate>';
   h+=f("title",kind==="movie"?"Title":"Name","text",kind==="movie"?"e.g. Perfect Days":kind==="restaurant"?"e.g. Trattoria da Maria":kind==="activity"?"e.g. Snowboard":kind==="recipe"?"e.g. Pesto genovese":"e.g. Portofino"," required autofocus maxlength=\"200\"");
   if(kind==="movie") h+='<div class="row2">'+f("year","Year","number","2023",' inputmode="numeric" min="1880" max="2100"')+f("genre","Genre","text","Drama")+'</div><div class="row2">'+f("director","Director","text","")+f("where","Where to watch","text","Netflix, cinema...")+'</div>';
   if(kind==="restaurant") h+='<div class="row2">'+f("cuisine","Cuisine","text","Ligurian")+'<label class="field"><span>Price</span><select name="price">'+["","€","€€","€€€","€€€€"].map(p=>'<option'+(it.price===p?' selected':'')+' value="'+p+'">'+(p||"Not set")+'</option>').join("")+'</select></label></div>'+f("area","Area or address","text","Genova, Centro storico");
   if(kind==="place") h+='<div class="row2">'+f("type","Type","text","Beach, museum, hike...")+f("area","Area or address","text","Cinque Terre")+'</div>';
   if(kind==="activity") h+='<div class="row2">'+f("type","Category","text","Sport, art, course...")+f("area","Where","text","Prato Nevoso, at home...")+'</div>';
   if(kind==="recipe") h+='<div class="row2">'+f("type","Course","text","Primo, dessert...")+f("source","Source","text","Link, book, nonna...")+'</div>';
+  if(!parentId){
+    const presets=TAG_PRESETS[kind];
+    const existing=new Set([...items.values()].filter(x=>x.kind===kind&&!x.parentId).flatMap(itemTags));
+    const suggestions=[...presets,...[...existing].filter(t=>!presets.includes(t)).sort().slice(0,8)];
+    h+='<label class="field"><span>Hashtags</span><input name="tags" placeholder="#'+presets[0]+' #'+presets[1]+'" value="'+esc(tagLine(it))+'"></label>'+
+      '<p class="small muted">Separate tags with spaces or commas, or choose suggestions below.</p>'+
+      '<div class="tags">'+suggestions.map(t=>'<button type="button" data-tag="'+esc(t)+'">#'+esc(t)+'</button>').join("")+'</div>';
+  }
   h+='<label class="field"><span>Status</span><select name="status"><option value="todo"'+(it.status!=="done"?' selected':'')+'>'+K.todo+'</option><option value="done"'+(it.status==="done"?' selected':'')+'>'+K.done+'</option></select></label>';
   if(isNew) h+='<label class="field hidden" id="vdateField"><span>Date</span><input name="vdate" type="date" value="'+today()+'"></label>';
   if(K.geo){
@@ -1139,10 +1225,25 @@ function openForm(kind,it){
   }
   h+='<label class="field"><span>Notes</span><textarea name="notes" maxlength="2000" placeholder="Who recommended it, what to order, best time to go...">'+esc(it.notes||"")+'</textarea></label>';
   if(isNew) h+='<div class="field"><span>Your rating (optional)</span>'+rateEditHTML()+'<textarea name="mycomment" maxlength="2000" placeholder="Your comment" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-height:70px"></textarea></div>';
-  h+='<p class="err small" id="formErr"></p><div class="actions"><button class="btn primary" type="submit">'+(isNew?"Add "+K.one:"Save changes")+'</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>';
+  h+='<p class="err small" id="formErr"></p><div class="actions"><button class="btn primary" type="submit">'+(isNew?(parentId?"Add sub-item":"Add "+K.one):"Save changes")+'</button><button class="btn ghost" type="button" data-close>Cancel</button></div></form>';
   if(sheetMap){sheetMap.remove();sheetMap=null;}
   openSheet(h,"var("+K.color+")");
   const s=$("#sheet"), form=s.querySelector("#itemForm");
+  if(!parentId){
+    const input=form.elements.namedItem("tags"), buttons=form.querySelectorAll("[data-tag]");
+    function syncTags(){
+      const tags=parseTags(input.value);
+      buttons.forEach(b=>b.setAttribute("aria-pressed",tags.includes(b.dataset.tag)));
+    }
+    input.oninput=syncTags;
+    buttons.forEach(b=>b.onclick=()=>{
+      const tags=new Set(parseTags(input.value)), tag=b.dataset.tag;
+      if(tags.has(tag)) tags.delete(tag); else tags.add(tag);
+      input.value=[...tags].map(t=>"#"+t).join(" ");
+      syncTags();
+    });
+    syncTags();
+  }
   if(isNew){ const vf=s.querySelector("#vdateField"); form.status.addEventListener("change",()=>vf.classList.toggle("hidden",form.status.value!=="done")); }
   let stars=0;
   wireRateEdit(s,0,v=>{stars=v;});
@@ -1196,10 +1297,20 @@ function openForm(kind,it){
     const fd=new FormData(form), get=k=>(fd.get(k)||"").toString().trim();
     const title=get("title"); if(!title){s.querySelector("#formErr").textContent="Add a "+(kind==="movie"?"title":"name")+" first.";form.title.focus();return;}
     const data={kind,title,status:get("status")||"todo",notes:get("notes"),updatedAt:Date.now()};
+    if(parentId) data.parentId=parentId;
     if(kind==="movie"){data.year=get("year");data.genre=get("genre");data.director=get("director");data.where=get("where");}
     if(kind==="restaurant"){data.cuisine=get("cuisine");data.price=get("price");data.area=get("area");}
     if(kind==="place"){data.type=get("type");data.area=get("area");}
     if(kind==="activity"){data.type=get("type");data.area=get("area");}
+    if(!parentId){
+      const tags=parseTags(get("tags"));
+      if(tags.some(t=>!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]*$/u.test(t))){
+        s.querySelector("#formErr").textContent="Start hashtags with a letter or number. Use letters, numbers, hyphens and underscores.";
+        form.elements.namedItem("tags").focus();
+        return;
+      }
+      data.tags=tags.length?tags:null;
+    }
     if(kind==="recipe"){data.type=get("type");data.source=get("source");}
     if(K.geo){ if(form.loc.value.trim()&&!loc){s.querySelector("#formErr").textContent="Fix the location or remove it before saving.";return;} data.lat=loc?loc.lat:null;data.lng=loc?loc.lng:null; }
     const btn=form.querySelector("[type=submit]");btn.disabled=true;
